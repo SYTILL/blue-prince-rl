@@ -1,0 +1,165 @@
+{
+  "name": "bc-rule",
+  "kind": "behaviour cloning",
+  "data": "results\\bc\\rule_v2.npz",
+  "status": "done",
+  "args": {
+    "epochs": 15,
+    "lr": 0.001,
+    "batch": 512,
+    "net": "256,256",
+    "value_coef": 0.5,
+    "obs": 2
+  },
+  "epochs": [
+    {
+      "epoch": 1,
+      "train_nll": 0.36777854768352136,
+      "train_value_mse": 11.646491423623106,
+      "val_nll": 0.2341221934685581,
+      "val_value_mse": 11.910143755069036,
+      "val_action_acc": 0.908136438131658,
+      "seconds": 56.1
+    },
+    {
+      "epoch": 2,
+      "train_nll": 0.18776664968736695,
+      "train_value_mse": 10.684695853309137,
+      "val_nll": 0.17326002451801065,
+      "val_value_mse": 12.153694904622274,
+      "val_action_acc": 0.9330613220431576,
+      "seconds": 59.2
+    },
+    {
+      "epoch": 3,
+      "train_nll": 0.14473802725771803,
+      "train_value_mse": 9.710263308694635,
+      "val_nll": 0.14813723143447588,
+      "val_value_mse": 12.551139519990256,
+      "val_action_acc": 0.9429971319311663,
+      "seconds": 55.6
+    },
+    {
+      "epoch": 4,
+      "train_nll": 0.12022078173950276,
+      "train_value_mse": 8.677672603886105,
+      "val_nll": 0.1269169392334376,
+      "val_value_mse": 13.108598303775324,
+      "val_action_acc": 0.9520281343895111,
+      "seconds": 52.4
+    },
+    {
+      "epoch": 5,
+      "train_nll": 0.10038103683901278,
+      "train_value_mse": 7.722019990482529,
+      "val_nll": 0.11378007562262736,
+      "val_value_mse": 13.44802399015075,
+      "val_action_acc": 0.9584130019120459,
+      "seconds": 78.4
+    },
+    {
+      "epoch": 6,
+      "train_nll": 0.0875832642919119,
+      "train_value_mse": 6.953347944101087,
+      "val_nll": 0.11273712927576819,
+      "val_value_mse": 13.735191557779237,
+      "val_action_acc": 0.9571838295547664,
+      "seconds": 83.8
+    },
+    {
+      "epoch": 7,
+      "train_nll": 0.07540148331281987,
+      "train_value_mse": 6.3144851771371275,
+      "val_nll": 0.09787626798541713,
+      "val_value_mse": 14.160147631764248,
+      "val_action_acc": 0.9633638350177547,
+      "seconds": 69.4
+    },
+    {
+      "epoch": 8,
+      "train_nll": 0.06597544441652363,
+      "train_value_mse": 5.798725753348633,
+      "val_nll": 0.0965600859366685,
+      "val_value_mse": 14.639721695108838,
+      "val_action_acc": 0.9647637257579896,
+      "seconds": 63.1
+    },
+    {
+      "epoch": 9,
+      "train_nll": 0.05904014061598527,
+      "train_value_mse": 5.396094415799321,
+      "val_nll": 0.10013496846457187,
+      "val_value_mse": 14.621934186888014,
+      "val_action_acc": 0.9636028407538924,
+      "seconds": 72.3
+    },
+    {
+      "epoch": 10,
+      "train_nll": 0.05124892622980615,
+      "train_value_mse": 5.081813171270332,
+      "val_nll": 0.088925181240112,
+      "val_value_mse": 14.957518261594545,
+      "val_action_acc": 0.9678537284894837,
+      "seconds": 71.8
+    },
+    {
+      "epoch": 11,
+      "train_nll": 0.04541658294447649,
+      "train_value_mse": 4.810991114338312,
+      "val_nll": 0.0932477725981624,
+      "val_value_mse": 14.967435006332085,
+      "val_action_acc": 0.966863561868342,
+      "seconds": 74.4
+    },
+    {
+      "epoch": 12,
+      "train_nll": 0.040456309570070896,
+      "train_value_mse": 4.595645152763513,
+      "val_nll": 0.09490617120633911,
+      "val_value_mse": 15.14442077382475,
+      "val_action_acc": 0.9669830647364108,
+      "seconds": 47.0
+    },
+    {
+      "epoch": 13,
+      "train_nll": 0.03538845175256403,
+      "train_value_mse": 4.421727516261987,
+      "val_nll": 0.09447493562278966,
+      "val_value_mse": 15.14550228738876,
+      "val_action_acc": 0.9672220704725485,
+      "seconds": 67.9
+    },
+    {
+      "epoch": 14,
+      "train_nll": 0.03436165282746081,
+      "train_value_mse": 4.270991925509987,
+      "val_nll": 0.0877892983086739,
+      "val_value_mse": 15.322280819186158,
+      "val_action_acc": 0.9699535645998361,
+      "seconds": 75.9
+    },
+    {
+      "epoch": 15,
+      "train_nll": 0.028817813251143173,
+      "train_value_mse": 4.136293045881952,
+      "val_nll": 0.08654348106535364,
+      "val_value_mse": 15.526246362616865,
+      "val_action_acc": 0.9712680961485933,
+      "seconds": 79.3
+    }
+  ],
+  "best_val_win_rate": 0.24,
+  "val": {
+    "games": 300,
+    "win_rate": 0.24,
+    "avg_max_rank": 8.093333333333334,
+    "loss_causes": {
+      "out_of_steps": 0.07,
+      "out_of_keys": 0.22333333333333333,
+      "goal_keys": 0.24666666666666667,
+      "no_doors": 0.22,
+      "truncated": 0.0
+    }
+  },
+  "finished": "2026-12-01 03:03:06"
+}

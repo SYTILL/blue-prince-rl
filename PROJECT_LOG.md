@@ -31,6 +31,10 @@ section. Related files:
 | 2026-11-16 16:30 | Weeks 8–9: beta | Potential-based reward shaping added (`--shape-keys/-steps/-doors`, D24). Exp 5: four 3M runs, keys+steps and keys+steps+doors, two seeds each |
 | 2026-11-16 17:00 | Weeks 8–9: beta | Analysis: rule-based loses as many games on keys (49%) as PPO; the gap is steps (2–3×) and early dead ends. Imitation of rule-based added as a candidate |
 | 2026-11-16 17:34 | Weeks 8–9: beta | Exp 5 stopped by the user at 1.7–1.8M steps: shaping no faster than no shaping so far (val 7–8% at 1–1.8M, same as baselines) |
+| 2026-11-21 | (report) | Status report rewritten (Claude Docs, plus a PDF in the Google Docs format) |
+| 2026-12-01 | Week 10: final | 10-hour unattended session (user, D25): Exp 5 resumed to 3M; `--init-from` warm start added to training; behaviour cloning from rule-based (`bc.py`, Exp 7) started; Exp 6 (lower learning rate, larger rollout from the 6.6M weights) queued |
+| 2026-12-02 | Week 10: final | PPO fine-tuned from the cloned rule-based policy at lr 3e-5 reaches **30.5% test**, beating rule-based 24.4% (McNemar z +3.58): first learned agent above the baseline (D26). Seed replicates and lr 1e-5 started |
+| 2026-12-02 | Week 10: final | Replicates and variants (rounds 3–5): three seeds at lr 3e-5 give 30.5 / 31.3 / 30.6% test; entropy 0, n_steps 512, lr 5e-5 / 1e-5, clip 0.1, γ 0.995, 512×512 network and a 4→2 key curriculum all land at 29–32%. Training longer helps: 6M steps give 33.1% and **35.0%** (z +5.78, best agent). Starting-resource sweep: the learned agent beats rule-based at every key / gem budget (+2 to +13 points). Session paused by the user at 13:55 with four longer runs saved for `--resume` |
 
 ---
 
@@ -232,6 +236,31 @@ The largest Φ is 1.9, well below the +10 win. Weights picked by hand to be
 comparable to the rank milestones (rank 7 = 0.25); not tuned.
 Evaluation is unchanged: win rate and the game's own reward.
 
+**D25. Ten-hour session: a queue of short experiments, not one long run** (user, 2026-12-01)
+The user offered the machine for at least 10 hours and asked whether to train one
+strategy for 10 hours. Not chosen: Exp 4 showed observation v2 flat from 3M to 6.6M
+steps. TensorBoard for those runs shows why waiting is unlikely to help: entropy
+stays at 0.33–0.39 (not collapsed, so not a classic local optimum), approx KL rises
+to 0.04 and clip fraction to 0.15–0.17 (the policy keeps moving), while explained
+variance stays at 0.2–0.4 (the critic predicts little of the return). The policy
+moves on noisy advantages instead of improving.
+
+Chosen: a queue of 3M-step experiments, four at a time (memory allows four; six
+failed before), each chosen from the previous result:
+1. Exp 5 resumed to 3M and tested.
+2. Exp 6: one run from the 6.6M `ppo-obs2` weights with learning rate 1e-4 and
+   rollout 512 per environment (twice the data per update), to 10M in total. Tests
+   both "longer" and "steadier updates". Needs `--init-from` because `--resume`
+   keeps the saved settings.
+3. Exp 7: behaviour cloning from 12,000 rule-based games (policy cross-entropy plus
+   value regression on the discounted return), then PPO from those weights at a
+   low learning rate. Targets the measured gap (steps, early dead ends) and the
+   weak critic.
+4. Three or more seeds of the best setup; evaluation across starting resources.
+CNN with observation v2 was not tested: v2 already hands the planning
+information the CNN would have to extract, and a CNN run takes 5+ hours when
+four jobs share the CPU.
+
 ### Tooling
 
 **D16. Python virtual environment in `project/.venv`** (user)
@@ -355,3 +384,10 @@ Points to correct or add relative to the proposal
 - The Antechamber cannot be walked through (D3).
 - The rule-based agent's weights were tuned (D11).
 - Observation and network details (D10, D15) were not in the proposal.
+
+**D26. Main RL method: behaviour cloning warm start, then low-rate PPO** (Claude, 2026-12-02, during the unattended session)
+PPO from scratch plateaued at 11–13% under every change tried (observation v2, CNN, shaping, lower lr). Cloning the rule-based agent gives 24% immediately, and PPO at lr 3e-5 / entropy 0.001 from those weights improves it to 30.5% test (z +3.58 against rule-based). At lr 1e-4 the same start first degrades and only returns to about 25%. This becomes the main method for the final report, pending seed replicates (`ppo-bc-ft-lr3e5-s1`, `-s2`).
+
+**D27. Training length matters more than PPO hyperparameters for the fine-tune** (Claude, 2026-12-02)
+Every single-setting change at 3M steps (entropy, rollout size, lr 1e-5 to 5e-5, clip, γ, network size, curriculum) stays inside the 29–32% seed spread, while 6M steps reach 33–35%. Remaining compute goes to longer runs and seed replicates, not further hyperparameter search. Report test numbers from final weights; best-validation checkpoints overstate by 4–8 points (300 validation seeds are too few).
+

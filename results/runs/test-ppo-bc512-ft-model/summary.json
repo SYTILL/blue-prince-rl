@@ -1,0 +1,35 @@
+{
+  "config": {},
+  "seed_start": 1000000,
+  "ppo_model": "ppo-bc512-ft",
+  "agents": {
+    "ppo": {
+      "games": 1000,
+      "win_rate": 0.286,
+      "avg_max_rank": 8.064,
+      "avg_return": 4.338417000000001,
+      "avg_steps_spent": 43.547,
+      "avg_keys_left": 1.408,
+      "avg_gems_left": 2.143,
+      "avg_rooms_drafted": 21.679,
+      "loss_causes": {
+        "out_of_steps": 0.077,
+        "out_of_keys": 0.166,
+        "goal_keys": 0.286,
+        "no_doors": 0.185,
+        "truncated": 0.0
+      },
+      "max_rank_hist": {
+        "1": 0,
+        "2": 16,
+        "3": 27,
+        "4": 22,
+        "5": 36,
+        "6": 41,
+        "7": 76,
+        "8": 133,
+        "9": 649
+      }
+    }
+  }
+}

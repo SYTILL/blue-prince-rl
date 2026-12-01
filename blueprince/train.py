@@ -21,6 +21,10 @@ model.zip (weights and optimizer state) up to 10M steps in total, with the run's
 own settings. progress.jsonl, best_model.zip and TensorBoard continue in the same
 folder. The environments get new seeds, so the training games do not repeat.
 A run that was killed resumes from its last evaluation (model.zip is saved then).
+
+Warm start: `--name new --init-from <run or .zip> --lr 1e-4 ...` is a new run whose
+policy and value weights come from that model, with the settings given here and a
+fresh optimizer (Exp 6, and PPO after behaviour cloning in bc.py).
 """
 from __future__ import annotations
 
@@ -179,6 +183,9 @@ def main(argv=None):
     p.add_argument("--shape-steps", type=float, default=0.0, help="shaping potential for all starting steps left")
     p.add_argument("--shape-doors", type=float, default=0.0, help="shaping potential per reachable unopened door")
     p.add_argument("--resume", metavar="RUN", help="continue this run up to --timesteps in total (its own settings are used)")
+    p.add_argument("--init-from", metavar="RUN_OR_ZIP",
+                   help="new run that starts from these policy weights (a run name: its model.zip, or a .zip path); "
+                        "unlike --resume, the settings given here apply and the optimizer starts fresh")
     args = p.parse_args(argv)
     args.timesteps = int(args.timesteps)
     resumes = []
@@ -254,6 +261,13 @@ def main(argv=None):
             n_epochs=args.n_epochs, gamma=args.gamma, gae_lambda=args.gae_lambda, ent_coef=args.ent_coef,
             clip_range=args.clip, policy_kwargs=policy_kwargs,
             tensorboard_log=os.path.join(run_dir, "tb"), seed=args.seed, device="cpu", verbose=0)
+        if args.init_from:
+            src_path = args.init_from if args.init_from.endswith(".zip") else \
+                os.path.join(TRAINING_DIR, args.init_from, "model.zip")
+            src = MaskablePPO.load(src_path, device="cpu")
+            model.policy.load_state_dict(src.policy.state_dict())   # same observation and network required
+            update_config_file(run_dir, init_from=src_path, init_from_timesteps=int(src.num_timesteps))
+            print(f"  initial weights from {src_path} ({int(src.num_timesteps):,} steps)", flush=True)
     callback = make_callback(run_dir, args, target, val_seeds)
     status = "done"
     try:

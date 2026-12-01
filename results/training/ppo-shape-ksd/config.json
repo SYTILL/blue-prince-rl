@@ -30,7 +30,7 @@
     "shape_keys": 0.2,
     "shape_steps": 0.5,
     "shape_doors": 0.1,
-    "resume": null,
+    "resume": "ppo-shape-ksd",
     "cur_total": 3000000
   },
   "target": {},
@@ -91,6 +91,17 @@
       }
     }
   },
-  "status": "stopped",
-  "started": "2026-11-16 16:26:22"
+  "status": "done",
+  "started": "2026-11-16 16:26:22",
+  "resumes": [
+    {
+      "from_timesteps": 1800008,
+      "to_timesteps": 3000000,
+      "env_seed": 10000,
+      "started": "2026-12-01 02:40:51"
+    }
+  ],
+  "finished": "2026-12-01 03:30:06",
+  "best_val_win_rate": 0.16,
+  "timesteps_done": 3000136
 }

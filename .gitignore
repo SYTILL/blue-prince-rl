@@ -5,3 +5,7 @@ __pycache__/
 status.pdf
 drafting.md
 locked doors.md
+
+# behaviour-cloning datasets (large, regenerate with python -m blueprince.bc collect)
+results/bc/
+results/logs/

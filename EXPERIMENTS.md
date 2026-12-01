@@ -287,3 +287,221 @@ on `out_of_steps` and early `no_doors` as well as win rate.
    games on keys (49%) as PPO; the gap is steps and early dead ends (PROJECT_LOG
    section 4, 2026-11-16). Behaviour cloning from rule-based games would start PPO
    from its step and room choices.
+
+## 2026-12-01 · Exp 5 resumed to 3M
+
+The four shaping runs continue from 1.7–1.8M to 3M with `--resume` (same
+settings, new environment seeds), four at a time. Results below once tested.
+
+## 2026-12-01 · Exp 6: steadier updates from the 6.6M weights (planned)
+
+Question: the observation v2 runs are flat after 3M while their updates stay large
+(approx KL 0.03–0.04, clip fraction 0.12–0.17) and the critic is weak (explained
+variance 0.2–0.4). Do smaller, better-averaged updates lift them?
+`ppo-obs2-ft` = `--init-from ppo-obs2` (its 6.6M `model.zip`) with learning rate
+1e-4 and rollout 512 per environment (4,096 per update), 3.4M more steps (10M in
+total). Fresh optimizer; other settings as Exp 3b.
+
+## 2026-12-01 · Exp 7: behaviour cloning from the rule-based agent, then PPO
+
+Question: the gap to rule-based is running out of steps and early dead ends
+(PROJECT_LOG section 4). Does starting PPO from a copy of the rule-based policy
+close it, and does a critic pre-trained on rule-based returns help?
+`python -m blueprince.bc collect --games 12000` (seeds 2,000,000+), then
+`python -m blueprince.bc train --name bc-rule --epochs 15`: masked cross-entropy
+on the rule-based action plus 0.5 × squared error of the value head on the
+discounted return (γ 0.99). Then PPO with `--init-from bc-rule`.
+
+**Behaviour cloning result (2026-12-02 03:10).** 12,000 rule-based games (seeds
+2,000,000+, rule-based won 25.1%), 580,630 decisions, 15 epochs (about 18 min).
+Held-out games: action accuracy 90.8% after epoch 1, 97.1% after epoch 15. The value
+head overfits from the first epoch (held-out squared error 11.9 → 15.5 while the
+training error falls 11.7 → 4.1), so the cloned critic is weak; game outcomes are
+hard to predict from the state even for a fitted model.
+
+| Run | Validation (300) | Test win | Test avg rank | Out of steps / keys / goal keys / no doors | Rooms |
+|---|---:|---:|---:|---|---:|
+| `bc-rule` (cloned policy alone) | 24.0% | **24.0%** | 8.00 | 6.6 / 24.1 / 24.1 / 21.2% | 24.3 |
+| rule-based (reference) | 22.0% | 24.4% | 8.00 | 5.5 / 25.4 / 23.8 / 20.9% | 24.3 |
+
+The network reproduces the rule-based agent almost exactly (240 vs 244 test wins),
+about twice the best PPO (13.0%). Saved test run: `results/runs/test-bc-rule`. Next:
+PPO from these weights, to see whether reinforcement learning can improve on the copy.
+
+**Result of Exp 5 at 3M (2026-12-02).** Test seeds, each run's `best_model.zip`;
+paired McNemar against the unshaped observation v2 run with the same seed
+(`ppo-obs2` 114 wins, `ppo-obs2-s1b` 130 wins):
+
+| Run | Shaping | Test win | Avg rank | Out of steps / keys / goal keys / no doors | Rooms | vs unshaped, same seed |
+|---|---|---:|---:|---|---:|---|
+| `ppo-shape-ks` | keys + steps, seed 0 | 14.6% | 7.40 | 10.0 / 26.4 / 20.8 / 28.2% | 18.8 | 88 / 120, z +2.22 |
+| `ppo-shape-ks-s1` | keys + steps, seed 1 | 11.0% | 7.33 | 12.3 / 22.8 / 22.4 / 31.5% | 17.9 | 112 / 92, z −1.40 |
+| `ppo-shape-ksd` | + doors, seed 0 | 13.6% | 7.50 | 20.7 / 18.2 / 21.8 / 25.7% | 19.1 | 81 / 103, z +1.62 |
+| `ppo-shape-ksd-s1` | + doors, seed 1 | 10.8% | 7.25 | 12.9 / 22.6 / 22.6 / 31.1% | 18.4 | 107 / 85, z −1.59 |
+
+Mean 12.5% against 12.2% unshaped. Seed 0 gains and seed 1 loses by about the
+same amount, so the effect is run-to-run noise, not shaping. Validation means
+over 2–3M (11.0–11.8%) say the same. Shaping does not change the gap: rooms
+drafted stay at 18–19 and early dead ends stay high. Conclusion: reward shaping
+with these weights does not help. Saved test runs: `results/runs/test-ppo-shape-*`.
+
+`bc-rule` against `ppo-obs2-s1b` on the same test seeds: 76 / 186, z +6.80.
+
+## Exp 6 and Exp 7b: PPO fine-tuning (2026-12-02, 03:32–05:32)
+
+All runs use observation v2, 8 environments, n_steps 256, clip 0.2, 3M steps (Exp 6:
+3.4M), each starting from saved weights through `train.py --init-from` with a fresh
+optimizer. Test = 1,000 test seeds, each run's `best_model.zip` (best of 30
+validation checks on 300 seeds). McNemar is paired on the same seeds against the
+rule-based agent (`results/runs/test-rule`, 244 wins; the older
+`results/runs/20261111-200030` file holds only 102 test games) and against `bc-rule`
+(240 wins). Each cell gives the games only this run won / games only the other won.
+
+| Run | Start | lr | Entropy | Best val | Final val | Test win | Avg rank | Out of steps / keys / goal keys / no doors | Rooms | vs rule-based | vs `bc-rule` |
+|---|---|---:|---:|---:|---:|---:|---:|---|---:|---|---|
+| `ppo-bc-ft-lr3e5` | `bc-rule` | 3e-5 | 0.001 | 38.3% | 35.0% | **30.5%** | 8.07 | 7.0 / 18.7 / 25.9 / 17.9% | 23.0 | 176 / 115, z **+3.58** | 179 / 114, z +3.80 |
+| `ppo-bc-ft` | `bc-rule` | 1e-4 | 0.001 | 32.0% | 28.3% | 25.9% | 7.91 | 6.9 / 20.4 / 25.3 / 21.5% | 20.6 | 162 / 147, z +0.85 | 173 / 154, z +1.05 |
+| `ppo-bc-ft-s1` | `bc-rule`, seed 1 | 1e-4 | 0.001 | 28.3% | 27.0% | 24.4% | 8.11 | 10.3 / 22.1 / 26.0 / 17.2% | 21.7 | 172 / 172, z 0.00 | 163 / 159, z +0.22 |
+| `ppo-obs2-ft` (Exp 6) | `ppo-obs2` at 6.6M | 1e-4 | 0.01 | 25.0% | 24.3% | 18.5% | 7.80 | 6.1 / 20.3 / 32.9 / 22.2% | 18.8 | 121 / 180, z −3.40 | 124 / 179, z −3.16 |
+
+Findings:
+- **First learned agent that beats the rule-based agent**: `ppo-bc-ft-lr3e5`, 30.5%
+  against 24.4% on the test seeds, z +3.58 (two-sided p ≈ 0.0003). The gain is
+  mostly fewer out-of-keys (25.4 → 18.7%) and no-door (20.9 → 17.9%) losses.
+- Learning rate matters after the warm start. At 1e-4 the win rate first falls
+  (24 → 19–21% by 100k steps) before recovering to about the rule-based level; at
+  3e-5 it never drops and climbs steadily to 33–38% on validation by 1.7M.
+- Best validation overstates test performance by about 8 points (38.3 → 30.5%):
+  the best of 30 noisy checks on 300 seeds is optimistic. Report test numbers only.
+- Exp 6 (lower lr from the scratch PPO weights) improved that run from 13% to
+  18.5% test but stays well below the rule-based agent; the scratch policy's poor
+  start, not the learning rate alone, limits it.
+
+Next (round 3, started 05:40): `ppo-bc-ft-lr3e5-s1`, `ppo-bc-ft-lr3e5-s2` (same
+setting, seeds 1 and 2) and `ppo-bc-ft-lr1e5` (lr 1e-5) to check that the result
+holds across seeds and whether an even lower rate helps.
+
+## Round 3: seed replicates and lr 1e-5 (2026-12-02, 05:33–07:50)
+
+Same setting as `ppo-bc-ft-lr3e5` (start `bc-rule`, entropy 0.001, 3M steps). Test
+seeds, both the best-validation checkpoint and the final weights; McNemar against
+rule-based (244 wins), games only this run won / only rule-based won.
+
+| Run | lr | Seed | Best val | Test win, best | vs rule-based | Test win, final | vs rule-based |
+|---|---:|---:|---:|---:|---|---:|---|
+| `ppo-bc-ft-lr3e5` | 3e-5 | 0 | 38.3% | 30.5% | 176 / 115, z +3.58 | 31.9% | 186 / 111, z +4.35 |
+| `ppo-bc-ft-lr3e5-s1` | 3e-5 | 1 | 35.0% | 31.3% | 190 / 121, z +3.91 | 30.4% | 187 / 127, z +3.39 |
+| `ppo-bc-ft-lr3e5-s2` | 3e-5 | 2 | 35.7% | 30.6% | 178 / 116, z +3.62 | 30.2% | 176 / 118, z +3.38 |
+| `ppo-bc-ft-lr1e5` | 1e-5 | 0 | 31.7% | 31.0% | 176 / 110, z +3.90 | 30.4% | 173 / 113, z +3.55 |
+
+- **The result replicates.** Three seeds at lr 3e-5 give 30.5 / 31.3 / 30.6% test
+  (mean 30.8%, best checkpoints); every one beats rule-based with z > 3.5.
+- Best and final checkpoints are within 1.5 points of each other, in both directions,
+  so checkpoint selection adds nothing; the final weights are a fair choice.
+- lr 1e-5 learns more slowly on validation (31.7% best) but reaches the same test
+  level (31.0%). Anything from 1e-5 to 3e-5 works; 1e-4 does not (24–26%).
+- Test win sits near 31% for every run, below the 35–38% best validation: the
+  validation peak is selection noise on 300 seeds.
+
+`ppo-bc-ft-lr3e5-cont` (the 38.3% checkpoint trained 3M more at lr 2e-5, seed 3):
+validation never beat its starting value (30–36% over the run), so longer training
+from here shows no further gain on validation. Test of its final weights below.
+
+**`ppo-bc-ft-lr3e5-cont`, final weights (6M steps in total):** 33.1% test, avg rank
+8.23, out of steps / keys / goal keys / no doors 5.4 / 18.1 / 28.5 / 14.9%, 22.4 rooms.
+Against rule-based 202 / 115, z +4.89. Against its own 3M starting point
+(`ppo-bc-ft-lr3e5` best, 30.5%) and that run's final weights (31.9%), see the next line.
+Validation did not show this gain, so 300 validation seeds are too few to track
+differences of 1–3 points.
+Paired: against `ppo-bc-ft-lr3e5` best 162 / 136, z +1.51; against its final weights
+149 / 137, z +0.71. Not significant: training from 3M to 6M adds at most a couple of
+points. The 6M run with seed 3 (`ppo-bc-ft-lr3e5-s3-6m`, running) checks this from scratch.
+
+## Starting-resource sweep (2026-12-02)
+
+Rule-based against `ppo-bc-ft-lr3e5` final weights (trained only with 2 keys / 2
+gems), 1,000 test seeds per setting, 50 steps. Saved runs: `results/runs/sweep-k*-g*`.
+
+| Keys | Gems | Rule-based win | PPO (BC + fine-tune) win | Gain | PPO out of keys / no doors | Rule-based out of keys / no doors |
+|---:|---:|---:|---:|---:|---|---|
+| 1 | 2 | 17.3% | 19.5% | +2.2 | 27.8 / 14.7% | 35.3 / 18.5% |
+| 2 | 2 | 24.4% | 31.9% | +7.5 | 18.1 / 14.7% | 25.4 / 20.9% |
+| 3 | 2 | 34.0% | 44.9% | +10.9 | 11.6 / 16.8% | 18.2 / 23.2% |
+| 4 | 2 | 42.2% | 53.7% | +11.5 | 8.3 / 17.0% | 13.5 / 23.9% |
+| 5 | 2 | 48.6% | 61.5% | +12.9 | 5.2 / 17.2% | 9.4 / 27.1% |
+| 2 | 1 | 20.6% | 26.0% | +5.4 | 20.9 / 17.0% | 27.7 / 25.0% |
+| 2 | 3 | 27.5% | 35.8% | +8.3 | 16.6 / 12.4% | 24.9 / 17.9% |
+| 2 | 4 | 29.5% | 37.4% | +7.9 | 15.2 / 11.7% | 22.9 / 16.1% |
+| 2 | 5 | 30.9% | 40.0% | +9.1 | 13.9 / 10.4% | 22.4 / 15.2% |
+
+- The learned agent beats rule-based at every setting, though it never trained on
+  any of them except 2 / 2, so what it learned transfers to other budgets.
+- Keys matter much more than gems for both agents (each extra key adds 7–10 points;
+  each extra gem 1–3). The gap widens with more keys (+2 at 1 key, +13 at 5): the
+  learned agent makes better use of spare keys, and its no-door losses stay near 17%
+  while rule-based's rise to 27% as keys grow.
+- With 1 key both agents mostly fail (out of keys 28–35%); the game is hard mainly
+  because of the key budget.
+
+## Round 4: variants of the fine-tune (2026-12-02, 07:20–09:43)
+
+Start `bc-rule`, seed 0, 3M steps, final weights on the test seeds; one change each
+from `ppo-bc-ft-lr3e5` (lr 3e-5, entropy 0.001, n_steps 256; final weights 31.9%).
+
+| Run | Change | Best val | Test win (final) | Out of steps / keys / goal keys / no doors | vs rule-based |
+|---|---|---:|---:|---|---|
+| `ppo-bc-ft-lr3e5-ent0` | entropy 0 | 32.7% | 31.5% | 7.1 / 18.4 / 25.6 / 17.4% | 202 / 131, z +3.89 |
+| `ppo-bc-ft-lr3e5-n512` | n_steps 512 | 32.3% | 29.9% | 9.2 / 19.3 / 25.4 / 16.2% | 171 / 116, z +3.25 |
+| `ppo-bc-ft-lr5e5` | lr 5e-5 | 35.7% | 29.0% | 10.7 / 19.1 / 24.8 / 16.4% | 179 / 133, z +2.60 |
+
+None of the changes helps: all land at 29–32%, inside the spread of the seed
+replicates (30.2–31.9%). The entropy bonus is not needed (the policy is already
+stochastic enough after cloning), larger rollouts do not reduce the noise enough to
+matter, and lr 5e-5 is slightly worse, consistent with 1e-4 being clearly worse.
+The fine-tune is robust to these settings; the plateau near 31% looks like a limit of
+the method at 3M steps, not of a particular hyperparameter.
+
+**`ppo-bc-ft-lr3e5-s3-6m` (seed 3, 6M steps from `bc-rule`, finished 09:50):**
+final weights **35.0%** test (avg rank 8.31; out of steps / keys / goal keys / no
+doors 6.6 / 16.4 / 29.7 / 12.3%; 22.2 rooms), against rule-based 221 / 115, z
+**+5.78**. Best checkpoint (37.0% val at 4.6M) 35.2%, 216 / 108, z +6.00.
+Validation rose slowly through 6M (31% at 3M, 33–36% at 5–6M) and the test score is
+above every 3M run (29.0–31.9%), as is the 6M continuation (33.1%). So the plateau
+near 31% was a 3M-step limit: training longer still helps, slowly. The best agent so far.
+Next: resume this run to 10M.
+
+## Round 5: discount, clip, network size (2026-12-02, 09:44–12:11)
+
+Start `bc-rule` (or `bc-rule-512`), lr 3e-5, entropy 0.001, seed 0, 3M steps,
+final weights on the test seeds.
+
+| Run | Change | Best val | Test win | Out of steps / keys / goal keys / no doors | vs rule-based |
+|---|---|---:|---:|---|---|
+| `ppo-bc-ft-g995` | γ 0.995, GAE λ 0.98 | 33.3% | 32.3% | 6.7 / 20.4 / 23.0 / 17.6% | 201 / 122, z +4.40 |
+| `ppo-bc-ft-clip01` | clip 0.1 | 37.3% | 29.9% | 7.6 / 17.4 / 27.9 / 17.2% | 173 / 118, z +3.22 |
+| `ppo-bc512-ft` | 512×512 network, own clone | 33.7% | 28.6% | 7.7 / 16.6 / 28.6 / 18.5% | 181 / 139, z +2.35 |
+
+`bc-rule-512` (same cloning, 512×512): held-out action accuracy 97.1%, 23.0%
+validation, the same as the 256×256 clone. Again every variant stays within the
+29–32% band of the 3M runs; γ 0.995 is at the top of it (32.3%) but one seed cannot
+separate it from the seed spread. The bigger network does not help. The one change
+that clearly helps is more steps (6M: 33.1% and 35.0%).
+
+Running now (12:12): `ppo-bc-ft-lr3e5-s3-6m` resumed to 10M; `ppo-bc-ft-lr3e5-s1`
+and `-s2` resumed from 3M to 6M (seed replicates of the longer-training effect).
+
+**`ppo-bc-ft-cur4`** (curriculum: 4 keys moving to 2 over the first 1.5M steps, then
+2 keys; otherwise as `ppo-bc-ft-lr3e5`): best val 36.7%, final val 35.3%; test
+(final weights) **32.0%**, avg rank 8.14, out of steps / keys / goal keys / no doors
+6.8 / 18.7 / 25.1 / 17.4%; against rule-based 208 / 132, z +4.12. At the top of the
+3M band with γ 0.995 (32.3%) but not separable from seed noise with one seed; it
+also trained only 1.5M steps at the real 2-key setting, so it is at least as
+efficient as plain fine-tuning.
+
+Started 12:25: `ppo-bc-ft-g995-s1-6m` (γ 0.995, λ 0.98, seed 1, 6M from `bc-rule`).
+
+**Paused 2026-12-02 13:55 (user request).** All four runs stopped; each resumes from
+its last saved `model.zip` (saved at every 100k-step validation):
+`ppo-bc-ft-lr3e5-s3-6m` (target 10M), `ppo-bc-ft-lr3e5-s1` and `-s2` (target 6M),
+`ppo-bc-ft-g995-s1-6m` (target 6M). Restart with
+`python -m blueprince.train --resume <run> --timesteps <target> --threads 4`.

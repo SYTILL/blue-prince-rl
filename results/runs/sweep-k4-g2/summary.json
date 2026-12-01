@@ -1,0 +1,66 @@
+{
+  "config": {
+    "keys": 4,
+    "gems": 2
+  },
+  "seed_start": 1000000,
+  "ppo_model": "ppo-bc-ft-lr3e5",
+  "agents": {
+    "rule": {
+      "games": 1000,
+      "win_rate": 0.422,
+      "avg_max_rank": 8.144,
+      "avg_return": 5.70448,
+      "avg_steps_spent": 46.068,
+      "avg_keys_left": 2.388,
+      "avg_gems_left": 2.135,
+      "avg_rooms_drafted": 24.098,
+      "loss_causes": {
+        "out_of_steps": 0.072,
+        "out_of_keys": 0.135,
+        "goal_keys": 0.132,
+        "no_doors": 0.239,
+        "truncated": 0.0
+      },
+      "max_rank_hist": {
+        "1": 0,
+        "2": 4,
+        "3": 23,
+        "4": 20,
+        "5": 36,
+        "6": 45,
+        "7": 83,
+        "8": 145,
+        "9": 644
+      }
+    },
+    "ppo": {
+      "games": 1000,
+      "win_rate": 0.537,
+      "avg_max_rank": 8.328,
+      "avg_return": 7.0039487,
+      "avg_steps_spent": 43.246,
+      "avg_keys_left": 2.462,
+      "avg_gems_left": 2.142,
+      "avg_rooms_drafted": 22.157,
+      "loss_causes": {
+        "out_of_steps": 0.091,
+        "out_of_keys": 0.083,
+        "goal_keys": 0.119,
+        "no_doors": 0.17,
+        "truncated": 0.0
+      },
+      "max_rank_hist": {
+        "1": 0,
+        "2": 10,
+        "3": 21,
+        "4": 23,
+        "5": 26,
+        "6": 27,
+        "7": 39,
+        "8": 98,
+        "9": 756
+      }
+    }
+  }
+}
