@@ -505,3 +505,26 @@ its last saved `model.zip` (saved at every 100k-step validation):
 `ppo-bc-ft-lr3e5-s3-6m` (target 10M), `ppo-bc-ft-lr3e5-s1` and `-s2` (target 6M),
 `ppo-bc-ft-g995-s1-6m` (target 6M). Restart with
 `python -m blueprince.train --resume <run> --timesteps <target> --threads 4`.
+
+## End of experiments (2026-12-06)
+
+The four paused runs were not resumed (user decision, D28). Resuming overwrote each
+run's `model.zip` and `best_model.zip`, so the 6M weights of `ppo-bc-ft-lr3e5-s3-6m`
+(35.0% test) and the 3M weights of `-s1` / `-s2` no longer exist; their test runs
+remain in `results/runs/`. The weights that do exist were tested and copied to
+`final_*.zip` so a later `--resume` cannot overwrite them:
+
+| Run | Steps | Kept weights | Test win | Avg rank | Out of steps / keys / goal keys / no doors | Rooms | vs rule-based |
+|---|---:|---|---:|---:|---|---:|---|
+| `ppo-bc-ft-lr3e5-s1` | 5.8M | `final_5.8M.zip` | **36.2%** | 8.28 | 6.5 / 17.7 / 26.1 / 13.5% | 22.1 | 228 / 110, z +6.42 |
+| `ppo-bc-ft-lr3e5-s3-6m` | 8.6M | `final_8.6M.zip` | 34.7% | 8.29 | 6.6 / 15.4 / 29.3 / 14.0% | 21.4 | 225 / 122, z +5.53 |
+| `ppo-bc-ft-lr3e5-s2` | 5.8M | `final_5.8M.zip` | 33.7% | 8.21 | 7.0 / 17.4 / 27.1 / 14.8% | 21.8 | 212 / 119, z +5.11 |
+
+(`ppo-bc-ft-lr3e5-s3-6m` `best_model.zip` is the same 8.6M weights.) Test runs:
+`results/runs/test-ppo-bc-ft-lr3e5-{s1-5.8m,s3-8.6m,s2-5.8m}-model`.
+
+**Final result for the report:** BC + PPO at lr 3e-5, three seeds, 5.8–8.6M steps:
+**34.9% mean** (33.7–36.2%) against rule-based 24.4%, every seed z > 5. At 3M steps
+the same three seeds average 30.8%. `ppo-bc-ft-g995-s1-6m` stopped at 1.7M and is
+not part of any result.
+

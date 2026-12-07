@@ -35,6 +35,7 @@ section. Related files:
 | 2026-12-01 | Week 10: final | 10-hour unattended session (user, D25): Exp 5 resumed to 3M; `--init-from` warm start added to training; behaviour cloning from rule-based (`bc.py`, Exp 7) started; Exp 6 (lower learning rate, larger rollout from the 6.6M weights) queued |
 | 2026-12-02 | Week 10: final | PPO fine-tuned from the cloned rule-based policy at lr 3e-5 reaches **30.5% test**, beating rule-based 24.4% (McNemar z +3.58): first learned agent above the baseline (D26). Seed replicates and lr 1e-5 started |
 | 2026-12-02 | Week 10: final | Replicates and variants (rounds 3–5): three seeds at lr 3e-5 give 30.5 / 31.3 / 30.6% test; entropy 0, n_steps 512, lr 5e-5 / 1e-5, clip 0.1, γ 0.995, 512×512 network and a 4→2 key curriculum all land at 29–32%. Training longer helps: 6M steps give 33.1% and **35.0%** (z +5.78, best agent). Starting-resource sweep: the learned agent beats rule-based at every key / gem budget (+2 to +13 points). Session paused by the user at 13:55 with four longer runs saved for `--resume` |
+| 2026-12-06 | Week 10: final | Experiments ended (D28). Surviving weights of the three lr 3e-5 seeds tested: 36.2 / 34.7 / 33.7% (5.8–8.6M steps), mean **34.9%** vs rule-based 24.4%, every seed z > 5. Final weights kept as `final_*.zip`; README status rewritten |
 
 ---
 
@@ -390,4 +391,7 @@ PPO from scratch plateaued at 11–13% under every change tried (observation v2,
 
 **D27. Training length matters more than PPO hyperparameters for the fine-tune** (Claude, 2026-12-02)
 Every single-setting change at 3M steps (entropy, rollout size, lr 1e-5 to 5e-5, clip, γ, network size, curriculum) stays inside the 29–32% seed spread, while 6M steps reach 33–35%. Remaining compute goes to longer runs and seed replicates, not further hyperparameter search. Report test numbers from final weights; best-validation checkpoints overstate by 4–8 points (300 validation seeds are too few).
+
+**D28. Stop experiments; final agent is BC + PPO at lr 3e-5, reported as the three-seed mean** (user, 2026-12-06)
+The user ended the experiments to wrap up; the four paused runs are not resumed. The report quotes the mean over three seeds (34.9%, range 33.7–36.2%) rather than the best seed, because choosing the best of three on the test seeds would overstate it. `ppo-bc-ft-lr3e5-s1/final_5.8M.zip` (36.2%) is the agent to replay and show. Lesson: `--resume` overwrites `model.zip` and `best_model.zip`, so weights that a result depends on must be copied before resuming.
 
